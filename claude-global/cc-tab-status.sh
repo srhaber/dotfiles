@@ -23,6 +23,15 @@
 
 set -uo pipefail
 
+# Every Claude Code front-end fires these hooks, but only an iTerm2 session can
+# show the result, so bail before sourcing the palette or shelling out to jq.
+# stdin is drained first: exiting with the payload unread breaks the caller's
+# pipe.
+if [ "${TERM_PROGRAM:-}" != iTerm.app ] || [ -z "${ITERM_SESSION_ID:-}" ]; then
+  cat >/dev/null
+  exit 0
+fi
+
 DOTFILES_DIR=$(cd "$(dirname "$(readlink "${BASH_SOURCE[0]}" || echo "${BASH_SOURCE[0]}")")/.." && pwd)
 . "$DOTFILES_DIR/iterm2/tab_colors.sh"
 
@@ -56,8 +65,7 @@ DETAIL=${DETAIL//$'\n'/ }
 # One line in a narrow toolbelt, so it gets cut here rather than mid-word there.
 [ ${#DETAIL} -gt 72 ] && DETAIL="${DETAIL:0:71}…"
 
-UUID=""
-[ "${TERM_PROGRAM:-}" = iTerm.app ] && UUID=${ITERM_SESSION_ID#*:}
+UUID=${ITERM_SESSION_ID#*:}
 [ -n "$UUID" ] || exit 0
 
 tab_it2 session set-status -s "$UUID" \
