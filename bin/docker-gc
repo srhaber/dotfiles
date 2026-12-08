@@ -1,0 +1,179 @@
+#!/bin/bash
+# docker-gc — reclaim Docker disk left behind by worktrees that are already gone.
+#
+# The bloat is not the stacks of worktrees you still have; `worktree remove`
+# tears those down. It is the images of worktrees deleted months ago, by plain
+# `git worktree remove`, by the desktop app's own worktrees under
+# <repo>/.claude/worktrees (which the worktree script does not manage), or by
+# any removal while the Docker daemon was down. Those images keep a
+# com.docker.compose.project label naming a directory that no longer exists.
+#
+# This reaps by that label. An image with no compose label is never touched,
+# so base images (postgres, redis, python) survive. Volumes are never pruned,
+# only reported: they are small and they hold data.
+#
+# Dry run unless --apply is passed.
+
+set -uo pipefail
+
+APPLY=0
+CACHE_DAYS=14
+WORKSPACE="${DOCKER_GC_WORKSPACE:-$HOME/popcorn}"
+
+usage() {
+  cat <<EOF
+Usage: docker-gc [--apply] [--cache-days N] [--workspace DIR]
+
+  --apply          Actually remove. Default is a dry run.
+  --cache-days N   Prune build cache unused for more than N days (default $CACHE_DAYS).
+  --workspace DIR  Where the repos live (default \$DOCKER_GC_WORKSPACE or ~/popcorn).
+
+Reaps, in order:
+  1. images, containers and networks of compose projects whose directory is gone
+  2. dangling images
+  3. build cache older than --cache-days
+
+Never touches volumes, or any image without a com.docker.compose.project label.
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --apply) APPLY=1 ;;
+    --cache-days) CACHE_DAYS="$2"; shift ;;
+    --workspace) WORKSPACE="$2"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown flag: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+docker info >/dev/null 2>&1 || { echo "Docker daemon is not running." >&2; exit 1; }
+
+run() {  # echo in dry run, execute under --apply
+  if [ "$APPLY" = 1 ]; then "$@" >/dev/null 2>&1
+  else echo "    [dry-run] $*"
+  fi
+}
+
+human() {  # bytes -> GB with one decimal
+  awk -v b="$1" 'BEGIN { printf "%.1fGB", b/1024/1024/1024 }'
+}
+
+# --- which compose projects are still live -----------------------------------
+# A project name is the directory basename compose derived it from, so the live
+# set is every checkout plus every worktree directory under either layout. The
+# integration suite builds a parallel popcorn-test-<name> project; keep those
+# whenever their <name> is live.
+#
+# Liveness comes from `git worktree list`, not from the filesystem. A removed
+# worktree often leaves a husk directory behind: anything a container wrote
+# into a bind mount (local_data/valkey/dump.rdb and friends) outlives
+# `git worktree remove`, and trusting the directory would make every husk look
+# live and keep its images forever — the exact bug this script exists to fix.
+live=""
+husks=""
+for repo in "$WORKSPACE"/*/; do
+  repo="${repo%/}"            # no trailing slash: paths must match git worktree list exactly
+  [ -d "$repo/.git" ] || [ -f "$repo/.git" ] || continue
+  live="$live
+$(basename "$repo")"
+  registered=$(git -C "$repo" worktree list --porcelain 2>/dev/null | awk '/^worktree /{print $2}')
+  for w in $registered; do
+    live="$live
+$(basename "$w")"
+  done
+  for layout in "$repo/.worktrees" "$repo/.claude/worktrees"; do
+    [ -d "$layout" ] || continue
+    for w in "$layout"/*/; do
+      [ -d "$w" ] || continue
+      real=$(cd "$w" 2>/dev/null && pwd -P) || continue
+      printf '%s\n' "$registered" | grep -qx "$real" || husks="$husks
+$real"
+    done
+  done
+done
+live=$(printf '%s\n' "$live" | grep -v '^$' | sort -u)
+husks=$(printf '%s\n' "$husks" | grep -v '^$' | sort -u)
+
+is_live() {
+  local p="${1#popcorn-test-}"
+  printf '%s\n' "$live" | grep -qx "$p"
+}
+
+echo "Live projects: $(printf '%s\n' "$live" | wc -l | tr -d ' ') (checkouts and registered worktrees under $WORKSPACE)"
+if [ -n "$husks" ]; then
+  echo
+  echo "== Husk directories (git does not know these; a container wrote into them) =="
+  printf '%s\n' "$husks" | while read -r h; do
+    echo "  $h ($(du -sh "$h" 2>/dev/null | cut -f1))"
+  done
+  echo "  Remove by hand; this script will not delete directories."
+fi
+echo
+
+# --- 1. dead compose projects -------------------------------------------------
+echo "== Compose projects with no directory =="
+projects=$(docker image ls -a -q 2>/dev/null | sort -u | xargs -r -n50 \
+  docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null \
+  | grep -v '^$' | sort -u)
+
+reclaim=0
+dead=0
+for p in $projects; do
+  is_live "$p" && continue
+  dead=$((dead+1))
+  ids=$(docker image ls -a -q --filter "label=com.docker.compose.project=$p" | sort -u)
+  [ -z "$ids" ] && continue
+  bytes=$(printf '%s\n' "$ids" | xargs -r -n50 docker image inspect --format '{{.Size}}' 2>/dev/null \
+          | awk '{s+=$1} END {print s+0}')
+  reclaim=$((reclaim + bytes))
+  vols=$(docker volume ls -q --filter "label=com.docker.compose.project=$p" 2>/dev/null | wc -l | tr -d ' ')
+  echo "  $p — $(printf '%s\n' "$ids" | wc -l | tr -d ' ') images, $(human "$bytes")${vols:+, $vols volumes kept}"
+
+  cids=$(docker ps -aq --filter "label=com.docker.compose.project=$p" 2>/dev/null)
+  [ -n "$cids" ] && run docker rm -f $cids
+  run docker image rm -f $ids
+  nets=$(docker network ls -q --filter "label=com.docker.compose.project=$p" 2>/dev/null)
+  [ -n "$nets" ] && run docker network rm $nets
+done
+[ "$dead" = 0 ] && echo "  none"
+echo "  reclaimable here: $(human "$reclaim")"
+echo
+
+# --- 2. dangling images -------------------------------------------------------
+echo "== Dangling images =="
+dang=$(docker image ls -f dangling=true -q | sort -u)
+if [ -n "$dang" ]; then
+  db=$(printf '%s\n' "$dang" | xargs -r -n50 docker image inspect --format '{{.Size}}' 2>/dev/null \
+       | awk '{s+=$1} END {print s+0}')
+  echo "  $(printf '%s\n' "$dang" | wc -l | tr -d ' ') images, $(human "$db")"
+  run docker image rm -f $dang
+else
+  echo "  none"
+fi
+echo
+
+# --- 3. build cache -----------------------------------------------------------
+echo "== Build cache older than ${CACHE_DAYS}d =="
+if [ "$APPLY" = 1 ]; then
+  docker builder prune --force --filter "until=$((CACHE_DAYS*24))h" 2>&1 | tail -2
+else
+  echo "    [dry-run] docker builder prune --force --filter until=$((CACHE_DAYS*24))h"
+  docker system df 2>/dev/null | awk '/Build Cache/ {print "    currently: "$3" total, "$5" reclaimable"}'
+fi
+echo
+
+# --- volumes are reported, never pruned ---------------------------------------
+docker system df 2>/dev/null | awk '/Local Volumes/ {print "Volumes left alone: "$3" totalling "$5" (they hold data; prune them by hand if ever)"}'
+echo
+
+if [ "$APPLY" = 1 ]; then
+  echo "== After =="
+  docker system df
+  echo
+  echo "Note: the VM disk file does not shrink when images go. Docker Desktop"
+  echo "reclaims it in the background; Settings > Resources shows the real size."
+else
+  echo "Dry run. Re-run with --apply to reclaim."
+fi
