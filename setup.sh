@@ -236,9 +236,9 @@ main() {
     safe_symlink "$DOTFILES_DIR/claude-global/cc-tab-status.sh" "$HOME/.claude/cc-tab-status.sh"
     # Skills are not managed here — they arrive with installed plugins, or live in
     # a project's own .claude/skills/. settings.json, hooks/ and skills/ are not
-    # machine-local either: on this machine they symlink into the PopcornAiHq
-    # dev-toolkit checkout, which is a work repo and deliberately out of scope
-    # for personal dotfiles. This script never touches them.
+    # machine-local either: on some machines they symlink into a separate
+    # work-managed repo, which is deliberately out of scope for personal
+    # dotfiles. This script never touches them.
     chmod +x "$HOME/.claude/statusline-command.sh" 2>/dev/null
     echo
 
@@ -252,6 +252,41 @@ main() {
         mkdir -p "$VSCODE_USER_DIR"
         safe_symlink "$DOTFILES_DIR/vscode/settings.json" "$VSCODE_USER_DIR/settings.json"
         info "Restore extensions with: xargs -n1 code --install-extension < $DOTFILES_DIR/vscode/extensions.txt"
+    fi
+    echo
+
+    # Docker Desktop daemon config. Only builder.gc lives here: defaultKeepStorage
+    # (and its modern name defaultReservedSpace) is a FLOOR, the amount BuildKit
+    # will never reclaim below — not a cap. Without defaultMaxUsedSpace the build
+    # cache grows unbounded, which looks exactly like a configured limit being
+    # ignored. Verify a change with
+    # `docker buildx inspect desktop-linux`, which prints each rule's real
+    # thresholds: a key that did not take shows up as a missing line, not an error.
+    # A bad key is worse than ignored — dockerd refuses to start and Docker Desktop
+    # hangs in "starting" with nothing in any log. Valid rule keys are only all,
+    # filter, reservedSpace, maxUsedSpace, minFreeSpace (see moby/moby
+    # daemon/config/builder.go); there is no keepDuration.
+    #
+    # COPIED, not symlinked. Docker Desktop rewrites ~/.docker/daemon.json on
+    # startup and replaces the file rather than writing through it, so a symlink
+    # here survives exactly one boot and then silently becomes a regular file —
+    # measured, not assumed. Pull changes back into the repo with
+    # ./scripts/export-docker-daemon after editing Settings > Docker Engine.
+    #
+    # ~/.docker/config.json is deliberately NOT tracked — it holds credential
+    # helper and registry auth state.
+    if [ -d "$HOME/.docker" ] || command -v docker >/dev/null 2>&1; then
+        mkdir -p "$HOME/.docker"
+        if [ ! -f "$HOME/.docker/daemon.json" ]; then
+            cp "$DOTFILES_DIR/docker/daemon.json" "$HOME/.docker/daemon.json"
+            success "Installed ~/.docker/daemon.json (restart Docker Desktop to apply)"
+        elif diff -q "$DOTFILES_DIR/docker/daemon.json" "$HOME/.docker/daemon.json" >/dev/null 2>&1; then
+            success "~/.docker/daemon.json matches the repo copy"
+        else
+            warning "~/.docker/daemon.json differs from the repo copy; left it alone"
+            info "  compare: diff $DOTFILES_DIR/docker/daemon.json ~/.docker/daemon.json"
+            info "  adopt:   ./scripts/export-docker-daemon"
+        fi
     fi
     echo
 

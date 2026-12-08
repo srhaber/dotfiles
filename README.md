@@ -105,6 +105,37 @@ This dotfiles repo follows the XDG Base Directory specification where supported:
 - `~/.config/starship.toml` - Starship prompt configuration
 - Traditional dotfiles remain at `~/` for tools without XDG support (.zshrc, .vimrc, etc.)
 
+### Docker Desktop (`docker/`)
+`docker/daemon.json` is **copied** to `~/.docker/daemon.json` by `setup.sh`, not
+symlinked. Docker Desktop rewrites that file on startup and replaces it rather
+than writing through it, so a symlink there survives exactly one boot and then
+quietly becomes a regular file. Refresh the repo copy after changing anything
+under Settings > Docker Engine:
+
+```bash
+./scripts/export-docker-daemon
+```
+
+The file carries one thing: a ceiling on the BuildKit cache.
+
+The trap it exists to avoid is that `defaultKeepStorage` — and its modern name
+`defaultReservedSpace` — is a *floor*, the amount GC will never reclaim below,
+not a cap. With no `defaultMaxUsedSpace` the cache grows without limit even
+though a "limit" appears to be set. Check what the daemon actually applied with:
+
+```bash
+docker buildx inspect desktop-linux
+```
+
+Each rule prints its real `Reserved Space` / `Max Used Space` / `Min Free Space`.
+A key that did not take shows up as a missing line rather than an error — and an
+*invalid* key makes dockerd refuse to start, which surfaces only as Docker
+Desktop stuck in "starting" with nothing in any log. The authoritative schema is
+`BuilderGCRule` in `moby/moby` — `daemon/config/builder.go`.
+
+`~/.docker/config.json` is **not** tracked; it holds credential-helper and
+registry auth state.
+
 ### Installed Packages
 
 **See [PACKAGES.md](PACKAGES.md)** for comprehensive package documentation including:
@@ -247,7 +278,7 @@ Applies to all projects on your machine (symlinked to `~/.claude/`):
 - **`claude-global/statusline-test.sh`** - Stub that prints a fixed string, to confirm the harness is calling your configured `statusLine` command
 - **`claude-global/notify.sh`** - macOS notification helper for a notification hook (tracked, but not symlinked by `setup.sh`)
 
-`~/.claude/settings.json`, `~/.claude/hooks/`, and `~/.claude/plugins/` are **not** managed by this repo — they're machine-local, and may be plain files on one machine and symlinks into a separate repo on another. `claude-global/plugins.json` is a generated snapshot rather than a tracked source of truth; it exists only after you run `./scripts/export-claude-plugins`.
+`~/.claude/settings.json`, `~/.claude/hooks/`, and `~/.claude/plugins/` are **not** managed by this repo — they're machine-local, and may be plain files on one machine and symlinks into a separate repo on another. `claude-global/plugins.json` is a generated snapshot rather than a tracked source of truth; it is gitignored and exists only after you run `./scripts/export-claude-plugins`. It stays untracked because an enabled-plugin list names the private marketplaces a machine is wired to, which is machine-local, not a personal preference.
 
 ### Project-Specific Configuration (`.claude/`, `CLAUDE.md`)
 Applies only when working in the dotfiles repo:

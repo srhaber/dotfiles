@@ -1,0 +1,11 @@
+{
+  "builder": {
+    "gc": {
+      "defaultMaxUsedSpace": "20GB",
+      "defaultMinFreeSpace": "20GB",
+      "defaultReservedSpace": "5GB",
+      "enabled": true
+    }
+  },
+  "experimental": false
+}

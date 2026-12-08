@@ -217,7 +217,7 @@ fi
 
 # iTerm2 tab colour as a session-state signal: orange idle, green running,
 # crimson blocked or failed, with purple and blue overriding while a command
-# names a popcorn environment. Claude Code sessions carry the same colours,
+# names a configured environment. Claude Code sessions carry the same colours,
 # written from its hooks instead — see iterm2/tab_state.zsh.
 [[ -r ~/.dotfiles/iterm2/tab_state.zsh ]] && source ~/.dotfiles/iterm2/tab_state.zsh
 

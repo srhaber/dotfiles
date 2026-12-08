@@ -12,8 +12,9 @@ and cannot ask you questions.
 By the time this command runs, the conversation may already have been summarized.
 Anything written from recollection is a guess — and the next session will trust it.
 
-Resolve the repo: `git rev-parse --show-toplevel` (in `~/popcorn` the git root is a
-*subdir*, so `cd` into the relevant one first — the workspace parent is not a repo).
+Resolve the repo: `git rev-parse --show-toplevel`. When the working directory is
+a workspace parent holding several checkouts side by side, it is not itself a
+repo — the git roots are its *subdirs*, so `cd` into the relevant one first.
 Then run and read:
 
 - `git branch --show-current` and `git status --short`

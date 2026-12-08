@@ -18,7 +18,12 @@ set -uo pipefail
 
 APPLY=0
 CACHE_DAYS=14
-WORKSPACE="${DOCKER_GC_WORKSPACE:-$HOME/popcorn}"
+# Where your repos are checked out side by side. No sensible default exists, so
+# it is the current directory unless told otherwise.
+WORKSPACE="${DOCKER_GC_WORKSPACE:-$PWD}"
+# Some test harnesses build a parallel compose project named <prefix><dir>, which
+# should live and die with the worktree it was derived from. Space-separated.
+DERIVED_PREFIXES="${DOCKER_GC_DERIVED_PREFIXES:-}"
 
 usage() {
   cat <<EOF
@@ -26,7 +31,13 @@ Usage: docker-gc [--apply] [--cache-days N] [--workspace DIR]
 
   --apply          Actually remove. Default is a dry run.
   --cache-days N   Prune build cache unused for more than N days (default $CACHE_DAYS).
-  --workspace DIR  Where the repos live (default \$DOCKER_GC_WORKSPACE or ~/popcorn).
+  --workspace DIR  Where the repos live (default \$DOCKER_GC_WORKSPACE or \$PWD).
+
+Environment:
+  DOCKER_GC_WORKSPACE         default for --workspace
+  DOCKER_GC_DERIVED_PREFIXES  space-separated prefixes for test harnesses that
+                              build a parallel <prefix><dir> compose project;
+                              those follow the worktree they came from.
 
 Reaps, in order:
   1. images, containers and networks of compose projects whose directory is gone
@@ -62,15 +73,15 @@ human() {  # bytes -> GB with one decimal
 
 # --- which compose projects are still live -----------------------------------
 # A project name is the directory basename compose derived it from, so the live
-# set is every checkout plus every worktree directory under either layout. The
-# integration suite builds a parallel popcorn-test-<name> project; keep those
-# whenever their <name> is live.
+# set is every checkout plus every worktree directory under either layout. A test
+# harness may build a parallel <prefix><name> project; those are kept whenever
+# their <name> is live. See DOCKER_GC_DERIVED_PREFIXES.
 #
 # Liveness comes from `git worktree list`, not from the filesystem. A removed
-# worktree often leaves a husk directory behind: anything a container wrote
-# into a bind mount (local_data/valkey/dump.rdb and friends) outlives
-# `git worktree remove`, and trusting the directory would make every husk look
-# live and keep its images forever — the exact bug this script exists to fix.
+# worktree often leaves a husk directory behind: anything a container wrote into
+# a bind-mounted data directory outlives `git worktree remove`, and trusting the
+# directory would make every husk look live and keep its images forever — the
+# exact bug this script exists to fix.
 live=""
 husks=""
 for repo in "$WORKSPACE"/*/; do
@@ -97,7 +108,10 @@ live=$(printf '%s\n' "$live" | grep -v '^$' | sort -u)
 husks=$(printf '%s\n' "$husks" | grep -v '^$' | sort -u)
 
 is_live() {
-  local p="${1#popcorn-test-}"
+  local p="$1" prefix
+  for prefix in $DERIVED_PREFIXES; do
+    p="${p#$prefix}"
+  done
   printf '%s\n' "$live" | grep -qx "$p"
 }
 

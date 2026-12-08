@@ -6,7 +6,7 @@ clears ClaudeCodeTriggersInstalled. Deliberately leaves two flags set:
 NoSyncSuppressClaudeCodeIntegrationRepairPrompt stops iTerm2 offering to
 "repair" the integration, NoSyncClaudeCodeIntegrationCompleted stops it
 offering to install one, and a repair or install is what rewrites
-~/.claude/settings.json over its dev-toolkit symlink.
+~/.claude/settings.json over a symlink into a separately managed repo.
 
 The integration was removed from this machine on 2026-12-07, so this script
 exists for the case where it comes back — an iTerm2 update, or the menu item

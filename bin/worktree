@@ -147,8 +147,11 @@ compose_project_name() {
 #   - only a worktree with its own compose file can own a project
 #   - a project with any container started from another directory is skipped
 #
-# popcorn-test-<dir> is backend's `make test-integration` project. Its
-# containers and volumes are already gone after a run, but its images remain.
+# A test harness may build a companion <prefix><dir> project alongside the
+# worktree's own. Its containers and volumes are usually gone once a run ends,
+# but its images remain, so it is torn down with its parent. Set the prefixes in
+# DOCKER_GC_DERIVED_PREFIXES (space-separated); they name internal tooling, so
+# they belong in machine-local shell config rather than in this repo.
 docker_teardown() {
     local wt_path="$1" name project
     has_compose_file "$wt_path" || return 0
@@ -158,7 +161,12 @@ docker_teardown() {
     name=$(compose_project_name "$wt_path")
     [[ -z "$name" ]] && return 0
 
-    for project in "$name" "popcorn-test-${name}"; do
+    local -a projects=("$name")
+    local prefix
+    for prefix in ${DOCKER_GC_DERIVED_PREFIXES:-}; do
+        projects+=("${prefix}${name}")
+    done
+    for project in "${projects[@]}"; do
         local label="label=com.docker.compose.project=${project}"
         local dir foreign=""
         while IFS= read -r dir; do

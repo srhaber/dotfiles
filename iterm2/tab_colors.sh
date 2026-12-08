@@ -5,8 +5,9 @@
 #   state     — does this session want a human right now?
 #   identity  — which environment is the running command touching?
 #
-# Green used to belong to identity (popcorn-prod). It now means "working", and
-# prod moved to purple, so a glance at a tab never has to disambiguate the two.
+# Green used to belong to identity (the prod environment). It now means
+# "working", and prod moved to purple, so a glance at a tab never has to
+# disambiguate the two.
 #
 # Every writer goes through OSC 1337 SetColors=tab and never through
 # `it2 session set-color`. iTerm2 keeps those as two separate layers — the

@@ -1,9 +1,0 @@
-{
-  "code-review@claude-code-plugins": false,
-  "commit-commands@claude-code-plugins": false,
-  "frontend-design@claude-code-plugins": false,
-  "popcorn@popcorn": true,
-  "pr-review-toolkit@claude-code-plugins": true,
-  "shaun@dev-toolkit": true,
-  "superpowers@claude-plugins-official": false
-}

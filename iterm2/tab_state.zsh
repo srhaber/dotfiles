@@ -3,9 +3,9 @@
 #   orange   idle — the prompt is yours
 #   green    a command is running
 #   crimson  blocked on you, or the last command failed
-#   purple / blue   override the state colour while a command names a popcorn
-#                   environment, because which account you are about to change
-#                   outranks whether something is running
+#   purple / blue   override the state colour while a command names a
+#                   configured environment, because which account you are about
+#                   to change outranks whether something is running
 #
 # Claude Code sessions carry the same three state colours, written by the hooks
 # in claude-global/cc-tab-status.sh instead of from here. The handoff is the
@@ -24,15 +24,24 @@ if [[ -o interactive && "$TERM_PROGRAM" == "iTerm.app" ]]; then
     local cmd=$1 colour=$TAB_STATE_WORKING
     _tab_state_ran=1
 
-    # Matching the command text rather than wrapping a command name is
-    # deliberate: backend/scripts is not on PATH, so its scripts are invoked by
-    # path, and this also catches a bare `aws --profile popcorn-prod ...`.
-    case "$cmd" in
-      *popcorn-prod*|*"-exec.sh prod"*|*"-run.sh prod"*|*"-vm.sh prod"*)
-        colour=$TAB_ENV_PROD ;;
-      *popcorn-dev*|*"-exec.sh dev"*|*"-run.sh dev"*|*"-vm.sh dev"*)
-        colour=$TAB_ENV_DEV ;;
-    esac
+    # Matching the whole command text rather than wrapping a command name is
+    # deliberate: scripts kept outside PATH get invoked by path, and this also
+    # catches a profile named as a bare argument, as in `aws --profile ... `.
+    #
+    # The patterns themselves are machine-local. They name real accounts and
+    # internal scripts, which do not belong in a public dotfiles repo, so set
+    # TAB_ENV_PROD_PATTERNS and TAB_ENV_DEV_PATTERNS as zsh glob patterns in
+    # ~/.secrets.sh, which .zshrc sources before this file. Leave them unset and
+    # the tab simply keeps its state colour with no environment override.
+    local pat
+    for pat in "${TAB_ENV_PROD_PATTERNS[@]}"; do
+      [[ -n "$pat" && "$cmd" == ${~pat} ]] && { colour=$TAB_ENV_PROD; break; }
+    done
+    if [[ "$colour" != "$TAB_ENV_PROD" ]]; then
+      for pat in "${TAB_ENV_DEV_PATTERNS[@]}"; do
+        [[ -n "$pat" && "$cmd" == ${~pat} ]] && { colour=$TAB_ENV_DEV; break; }
+      done
+    fi
     tab_color_write "$TTY" "$colour"
 
     # claude paints this tab from its own hooks; a poller would only race them.

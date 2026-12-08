@@ -1,0 +1,37 @@
+#!/bin/bash -e
+
+# Copy ~/.docker/daemon.json into the repo, the way export-claude-plugins does
+# for the plugin list.
+#
+# Docker Desktop owns that file: it rewrites it on startup and whenever you
+# change anything under Settings > Docker Engine, replacing the file rather than
+# writing through it. That rules out a symlink, so the repo copy is a snapshot
+# you refresh by hand after changing a setting.
+#
+# Usage: <dotfiles>/scripts/export-docker-daemon
+
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+DOTFILES_DIR="$(dirname "$SCRIPT_DIR")"
+
+SOURCE="$HOME/.docker/daemon.json"
+TARGET="$DOTFILES_DIR/docker/daemon.json"
+
+if [[ ! -f "$SOURCE" ]]; then
+  echo "❌ Error: $SOURCE not found"
+  exit 1
+fi
+
+if ! python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$SOURCE" 2>/dev/null; then
+  echo "❌ Error: $SOURCE is not valid JSON; refusing to copy"
+  exit 1
+fi
+
+if diff -q "$SOURCE" "$TARGET" >/dev/null 2>&1; then
+  echo "✓ Already up to date: $TARGET"
+  exit 0
+fi
+
+diff -u "$TARGET" "$SOURCE" || true
+cp "$SOURCE" "$TARGET"
+echo "✓ Updated $TARGET"
+echo "  Verify what the daemon actually applied: docker buildx inspect desktop-linux"
