@@ -50,7 +50,9 @@ Thumbs.db
 
 # Git worktrees #
 #################
-# Convention: worktrees live at <repo>/.worktrees/<feature> on branch
-# shaun/<feature>. Ignoring it globally means a new clone needs no per-repo
-# .gitignore edit before `worktree create` is safe to run.
+# Two layouts, both ignored globally so a new clone needs no per-repo
+# .gitignore edit before either is safe to use:
+#   <repo>/.worktrees/<feature>      the `worktree` script, branch shaun/<feature>
+#   <repo>/.claude/worktrees/        Claude Code's own session worktrees
 .worktrees/
+.claude/worktrees/

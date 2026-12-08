@@ -146,9 +146,11 @@ The earlier separate rules still apply on top of this:
 
 ## Git Worktrees
 
-**Convention:** worktrees live at `.worktrees/<feature>` in the repo root, on branch `shaun/<feature>`. `.worktrees/` should be gitignored in every repo. Run `worktree help` for the subcommands and flags — use `--dry-run` before any `clean`.
+**Let the harness manage worktrees.** A session's own worktree lands in `<repo>/.claude/worktrees` on a `shaun/<name>` branch — the app's branch prefix is set to `shaun`, so native worktrees now follow the naming convention the `worktree` script used to be needed for. Prefer `use_worktree` / `isolation: "worktree"` over driving the script by hand. Use a worktree even for sequential work that doesn't need isolation, so the main checkout stays free for me and other sessions, and push the branch early on long runs — the environment can prune a worktree and its branch ref overnight, leaving the commits recoverable only by SHA.
 
-**Prefer this script over the harness's native `EnterWorktree`/`ExitWorktree` and `isolation: "worktree"`.** Only the script enforces the `shaun/<feature>` branch name and the `.worktrees/` location — native worktree tools pick their own and silently break the convention. Use a worktree even for sequential work that doesn't need isolation, so the main checkout stays free for me and other sessions, and push the branch early on long runs — the environment can prune a worktree and its branch ref overnight, leaving the commits recoverable only by SHA.
+**The `worktree` script still owns `<repo>/.worktrees/<feature>`,** where plenty of in-flight work already sits. Leave those where they are rather than migrating them; the script is how they get listed, cleaned and torn down (including their Docker stacks). Run `worktree help` for the subcommands and flags — use `--dry-run` before any `clean`, and hand back `remove -y`, which force-deletes the branch.
+
+Both locations are gitignored globally in `~/.config/git/ignore`, so neither needs a per-repo `.gitignore` entry.
 
 ## Working in code
 
