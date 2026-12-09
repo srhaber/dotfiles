@@ -19,8 +19,8 @@ You are helping document this Claude Code session for the user's personal knowle
    - Identify next steps or follow-up items
 
 3. Generate structured markdown using the template below:
-   - Use **visual-first approach**: 80% visuals for architecture/systems, liberal use for clarity
-   - Reference code by **symbol**, not line number — `dependencies.py — get_service_context`, not `dependencies.py:133`. These files live in Obsidian and get read months later, well past the point where a line number still points at the thing it named
+   - Lead with a visual where structure is the point, prose where reasoning is the point — see `claude-global/CLAUDE.md`, which sets no ratio
+   - Reference code by **symbol**, not line number — `dependencies.py — get_service_context`, not `dependencies.py:133`. These files get read months later, well past the point where a line number still points at the thing it named
    - Flows: `Client → API → DB`, `[State] → [State]`
    - Diagrams: `┌─────┐ ─→ ┌─────┐` for components
    - Trees: File hierarchies with `├──` and `└──`
@@ -37,6 +37,11 @@ You are helping document this Claude Code session for the user's personal knowle
    - Ensure `~/claude-sessions/` directory exists
    - Write to `~/claude-sessions/YYYY-MM-DD-{slug}.md` (use current date from environment)
    - Confirm success and show the file path
+
+7. Offer a reading copy — one line, once: whether to publish the saved file as an
+   artifact for reading away from the desk. Publish only on a yes, and only this
+   file. The copy on disk stays the source of truth; the artifact is a view of it
+   and goes stale as soon as the file changes. Drop it silently on a no.
 
 **Documentation Template:**
 
