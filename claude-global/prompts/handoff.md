@@ -1,8 +1,5 @@
----
-description: Generate a prompt to resume this work in a new session
-argument-hint: [slug]
-allowed-tools: Bash, Read, Write, Glob, Grep
----
+<!-- Tool-agnostic copy, loaded by nothing. Claude Code runs /sh:handoff from the sh plugin
+(dev-toolkit claude-code/shaun/skills/handoff); paste this into any other agent. -->
 
 Write a handoff a *fresh* session can act on. Assume the reader has zero context
 and cannot ask you questions.
@@ -27,11 +24,11 @@ the transcript. Anything else is labelled `(unverified)`.
 
 ## 2. Write it to disk
 
-Write to `~/claude-sessions/handoffs/YYYY-MM-DD-<slug>.md` — slug from `$ARGUMENTS`,
+Write to `~/claude-sessions/handoffs/YYYY-MM-DD-<slug>.md` — slug from the user if they gave one,
 otherwise inferred from the work. Create the directory if needed. Then print, in this
 order:
 
-1. the file path, and the resume command: `claude "$(cat <path>)"`
+1. the file path, and the command that starts a fresh session from it (for Claude Code: `claude "$(cat <path>)"`)
 2. the body itself, as plain text, so it can also be pasted directly
 3. **the file path and resume command again**, as the last thing in the response
 
@@ -80,4 +77,4 @@ the path is what gets copied into the new session. Always end on it.
 - Do not narrate or editorialize about the session. The reader is an agent picking up
   tools mid-task.
 - This captures **resume state**. For durable knowledge capture — decisions,
-  learnings, architecture worth reading months later — use `/save-session`.
+  learnings, architecture worth reading months later — use the save prompt (`prompts/save.md`).

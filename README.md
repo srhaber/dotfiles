@@ -272,7 +272,8 @@ This repo includes both **global** and **project-specific** Claude Code configur
 ### Global Configuration (`claude-global/`)
 Applies to all projects on your machine (symlinked to `~/.claude/`):
 - **`claude-global/CLAUDE.md`** - Personal preferences and instructions for Claude across all projects
-- **`claude-global/commands/`** - Global slash commands: `/handoff`, `/save-session`
+- **`claude-global/commands/`** - Global slash commands (currently none; `/handoff` and `/save-session` moved to the `sh` plugin in dev-toolkit as `/sh:handoff` and `/sh:save`)
+- **`claude-global/prompts/`** - Tool-agnostic handoff and save prompts for other agents; not symlinked anywhere
 - **`claude-global/agents/`** - Custom agent definitions (currently empty; the directory itself is symlinked, so new agents need no re-run)
 - **`claude-global/statusline-command.sh`** - Custom statusline script
 - **`claude-global/statusline-test.sh`** - Stub that prints a fixed string, to confirm the harness is calling your configured `statusLine` command
@@ -300,7 +301,7 @@ The custom statusline displays:
 After running `./setup.sh`, the global configuration from `claude-global/` will be symlinked to `~/.claude/`:
 - `statusline-command.sh` - Custom statusline script
 - `CLAUDE.md` - Personal Claude preferences and instructions
-- `commands/` - Global slash commands (`/save-session` to write a session summary, `/handoff` to generate a resume prompt for a fresh session)
+- `commands/` - Global slash commands (currently none)
 - `agents/` - Custom agent definitions
 
 These configs apply to all Claude Code sessions on your machine. Every other command — `/ship`, `/code-review`, `/security-review`, the `superpowers:*` skills — comes from an installed plugin, not from this repo.

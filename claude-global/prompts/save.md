@@ -1,15 +1,13 @@
----
-description: Save an interactive summary of the current session to ~/claude-sessions/
-argument-hint: [slug]
----
+<!-- Tool-agnostic copy, loaded by nothing. Claude Code runs /sh:save from the sh plugin
+(dev-toolkit claude-code/shaun/skills/save); paste this into any other agent. -->
 
-You are helping document this Claude Code session for the user's personal knowledge base.
+You are helping document this agent session for the user's personal knowledge base.
 
 **Workflow:**
 
-1. Use AskUserQuestion to gather (batch both questions in one call):
-   - Short slug (e.g., "setup-auth", "fix-bug", "api-refactor") — **skip this question if `$ARGUMENTS` already supplies a slug**
-   - What to document — use `multiSelect: true` with options: key decisions, code changes, learnings, problems solved (any combination)
+1. Ask the user, in one message:
+   - Short slug (e.g., "setup-auth", "fix-bug", "api-refactor") — **skip this question if they already gave a slug**
+   - What to document — any combination of: key decisions, code changes, learnings, problems solved 
 
 2. Analyze the conversation history directly:
    - Identify major tasks completed
@@ -19,7 +17,7 @@ You are helping document this Claude Code session for the user's personal knowle
    - Identify next steps or follow-up items
 
 3. Generate structured markdown using the template below:
-   - Lead with a visual where structure is the point, prose where reasoning is the point — see `claude-global/CLAUDE.md`, which sets no ratio
+   - Lead with a visual where structure is the point, prose where reasoning is the point — see `claude-global/CLAUDE.md` in dotfiles, which sets no ratio
    - Reference code by **symbol**, not line number — `dependencies.py — get_service_context`, not `dependencies.py:133`. These files get read months later, well past the point where a line number still points at the thing it named
    - Flows: `Client → API → DB`, `[State] → [State]`
    - Diagrams: `┌─────┐ ─→ ┌─────┐` for components
@@ -28,7 +26,7 @@ You are helping document this Claude Code session for the user's personal knowle
 
 4. Present the generated documentation to the user
 
-5. Use AskUserQuestion for approval:
+5. Ask the user to approve:
    - "Save as-is" → Write the file
    - "Request changes" → Regenerate with user feedback
    - "Cancel" → Abort
@@ -37,11 +35,6 @@ You are helping document this Claude Code session for the user's personal knowle
    - Ensure `~/claude-sessions/` directory exists
    - Write to `~/claude-sessions/YYYY-MM-DD-{slug}.md` (use current date from environment)
    - Confirm success and show the file path
-
-7. Offer a reading copy — one line, once: whether to publish the saved file as an
-   artifact for reading away from the desk. Publish only on a yes, and only this
-   file. The copy on disk stays the source of truth; the artifact is a view of it
-   and goes stale as soon as the file changes. Drop it silently on a no.
 
 **Documentation Template:**
 

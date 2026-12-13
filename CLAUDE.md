@@ -166,11 +166,12 @@ This repo manages two tiers of Claude Code configuration. A third tier — `sett
 ### Global Configuration (`claude-global/`)
 Symlinked to `~/.claude/` and applies to **all projects** on your machine:
 - `claude-global/CLAUDE.md` - Personal preferences: documentation style, effort/model guidance, question and delegation policy
-- `claude-global/commands/` - Global slash commands (`/handoff`, `/save-session`)
+- `claude-global/commands/` - Global slash commands. Currently empty (kept so the `~/.claude/commands` link resolves); `/handoff` and `/save-session` became `/sh:handoff` and `/sh:save` in the `sh` plugin
+- `claude-global/prompts/` - Tool-agnostic copies of the handoff and save prompts, for pasting into other agents. **Not linked into `~/.claude`**, so Claude Code never loads them as commands
 - `claude-global/agents/` - Custom agent definitions. Currently empty; `setup.sh` symlinks the directory itself, so a new agent file is live as soon as it's added — no re-run needed
 - `claude-global/statusline-command.sh` - Custom statusline with git, time, session info
 
-**Skills and plugins are not managed by this repo.** Every other slash command comes from Claude Code itself (`/ship`, `/code-review`, `/security-review` are built in) or from an installed plugin (`/shaun:*`, from `dev-toolkit`). Plugins live in `~/.claude/plugins/`, are enabled through `~/.claude/settings.json`, and are recorded per-machine in `~/.claude/plugins/installed_plugins.json`. `scripts/export-claude-plugins` snapshots the enabled-plugin list into `claude-global/plugins.json` for reference, then **commits and pushes it to `master` itself** — run it only when that push is wanted.
+**Skills and plugins are not managed by this repo.** Every other slash command comes from Claude Code itself (`/ship`, `/code-review`, `/security-review` are built in) or from an installed plugin (`/sh:*`, from `dev-toolkit`). Plugins live in `~/.claude/plugins/`, are enabled through `~/.claude/settings.json`, and are recorded per-machine in `~/.claude/plugins/installed_plugins.json`. `scripts/export-claude-plugins` snapshots the enabled-plugin list into `claude-global/plugins.json` for reference, then **commits and pushes it to `master` itself** — run it only when that push is wanted.
 
 **There is no `~/.claude/skills/` in this setup.** Skills arrive with plugins, or are dropped into a project's own `.claude/skills/`.
 
@@ -205,9 +206,8 @@ This separation allows you to have personal preferences that apply everywhere, w
 │   └── starship.toml     # Starship prompt config
 ├── claude-global/        # Global Claude Code config (symlinked to ~/.claude/)
 │   ├── CLAUDE.md         # Personal preferences for all projects
-│   ├── commands/         # Global slash commands
-│   │   ├── handoff.md
-│   │   └── save-session.md
+│   ├── commands/         # Global slash commands (empty; the link must resolve)
+│   ├── prompts/          # Tool-agnostic handoff.md, save.md; not linked
 │   ├── agents/           # Custom agent definitions (empty; dir is symlinked)
 │   ├── notify.sh         # macOS notification helper for a notification hook
 │   ├── statusline-command.sh
