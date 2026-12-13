@@ -146,7 +146,9 @@ The earlier separate rules still apply on top of this:
 
 ## Git Worktrees
 
-**Let the harness manage worktrees.** A session's own worktree lands in `<repo>/.claude/worktrees` on a `shaun/<name>` branch — the app's branch prefix is set to `shaun`, so native worktrees now follow the naming convention the `worktree` script used to be needed for. Prefer `use_worktree` / `isolation: "worktree"` over driving the script by hand. Use a worktree even for sequential work that doesn't need isolation, so the main checkout stays free for me and other sessions, and push the branch early on long runs — the environment can prune a worktree and its branch ref overnight, leaving the commits recoverable only by SHA.
+**Let the harness manage worktrees.** A session's own worktree lands in `<repo>/.claude/worktrees` on a `shaun/<name>` branch — the app's branch prefix is set to `shaun`, so native worktrees now follow the naming convention the `worktree` script used to be needed for. Prefer `use_worktree` / `isolation: "worktree"` over driving the script by hand.
+
+**Whether to use one depends on how the session started.** Told to start in a new worktree: do it. Opened in a repo folder with code to change: offer one before the first edit, since the main checkout is shared with me and other sessions. A general chat or an investigation that only reads needs none. In a worktree, push the branch early on long runs — the environment can prune a worktree and its branch ref overnight, leaving the commits recoverable only by SHA.
 
 **The `worktree` script still owns `<repo>/.worktrees/<feature>`,** where plenty of in-flight work already sits. Leave those where they are rather than migrating them; the script is how they get listed, cleaned and torn down (including their Docker stacks). Run `worktree help` for the subcommands and flags — use `--dry-run` before any `clean`, and hand back `remove -y`, which force-deletes the branch.
 
