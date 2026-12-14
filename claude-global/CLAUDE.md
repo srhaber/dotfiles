@@ -122,7 +122,7 @@ Nothing before it, nothing after it.
 
 The earlier separate rules still apply on top of this:
 - **Risky/irreversible operations** still need confirmation before executing — force push, data deletion, shared-state writes. When something blocks you, solve it rather than routing around it destructively: no `--no-verify`, and no discarding unfamiliar files that may be in-progress work.
-- **Terraform apply** is mine alone. Run `terraform plan` (and the `terragrunt` equivalent) yourself to check a change against real state, and put its summary in the PR. Then spell out in the PR description the exact apply command and what its plan should show, so I can apply without reading the code first. Never run `apply`, never offer to, and never put any Terraform command in `run_in_background`.
+- **Terraform apply** is mine alone. Check a change against real state by planning it: in popcorn-backend, hand that to the `sh:terraform-plan` agent, which plans the affected units through the `bin/tf` wrapper and returns a summary instead of the raw output; elsewhere, run `terraform plan` (and the `terragrunt` equivalent) yourself. Put the summary in the PR. Then spell out in the PR description the exact apply command and what its plan should show, so I can apply without reading the code first. Never run `apply`, never offer to, and never put any Terraform command in `run_in_background`.
 
 ## Commits and staging
 
