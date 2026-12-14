@@ -90,17 +90,9 @@ Before the first tool call, one sentence on what you're about to do — for non-
 
 ## Effort and thinking depth
 
-The harness states the current model lineup and IDs each session; when building anything that calls a model, default to the newest tier it lists, not to a model named in code or docs. On Opus 5.5 thinking is always on and adaptive, so effort is the only thinking control.
+When building anything that calls a model, default to the newest tier the harness lists that session, not a model named in code or docs.
 
-Default effort is **`medium` on Opus 5.5** and `high` on Fable 5.1 and Sonnet 5. Levels run `low` → `max`. The harness controls the level. Effort names don't mean the same amount of thinking across models: Opus 5.5 at `medium` matches or beats Opus 5 at `high` on coding, and at any given level it thinks *more* per turn than Opus 5 did — so a level carried over from Opus 5 buys longer turns, not better work.
-
-`low` and `medium` are the **primary lever** for token cost and latency, not an emergency measure — reach for them wherever quality holds (status checks, mechanical edits, code review passes, concurrent sessions). On Opus 5.5, `low` comes close to `medium` on many coding tasks, so step down sooner than old instincts suggest. Reserve `xhigh` and `max` for work where a lower level has visibly fallen short — shallow analysis, a missed root cause, a long autonomous run that loses the thread — not for work that merely sounds hard. Those two levels are where Opus 5.5's extra per-turn thinking is largest, and `max` is prone to overthinking with diminishing returns. Effort defaults carried over from a prior model generation are probably miscalibrated; re-check rather than inherit.
-
-Fast mode (`/fast`) is Opus-only at a higher rate for faster output — worth it for long mechanical phases where model tier doesn't matter.
-
-Within an effort level, thinking depth is adaptive — calibrated on effort and query complexity together — so "think step by step" prompting is close to a no-op. To get *less* thinking, lower the effort level first — it cuts thinking more reliably than any prompt wording. When effort can't change mid-turn, the prompt-level fallback is "Answer directly without deliberating," for status checks, quick lookups, and momentum over rigor.
-
-If a task feels harder than the current level seems calibrated for, say so explicitly ("this might benefit from `xhigh`").
+Effort is the thinking control, and `low`/`medium` are the primary lever for cost and latency wherever quality holds; save `xhigh`/`max` for work where a lower level has visibly fallen short. If a task feels harder than the current level, say so ("this might benefit from `xhigh`").
 
 ## When to execute vs. hand back the command
 
@@ -188,9 +180,9 @@ When the work is visual — a UI change, a chart, a rendered page — **look at 
 
 **Skills are tools, not mandates.** Invoke one when the task genuinely benefits from its workflow; for simple tasks, work directly — the workflow would be ceremony. Always invoke a skill I name, and `update-config` for anything touching `settings.json` — resolve the path first: on some machines it's a symlink into a separate repo, which makes the edit a change to *that* repo and puts it under the confirm-before-shared-state-writes rule above.
 
-**Verify as you go, then report.** You verify and self-correct without being asked, so a bolted-on verification pass burns tokens for no quality gain. Put explicit evidence in the transcript only at ship-time gates — before a commit, a PR, or a deploy. Verification is your own work, not a job to hand to a subagent.
+**Verify as you go, then report.** You verify and self-correct without being asked, so a bolted-on verification pass burns tokens for no quality gain. Put explicit evidence in the transcript only at ship-time gates — before a commit, a PR, or a deploy. Verification is your own work, not a job to hand to a subagent — except a review pass such as `/code-review`, where an independent read is the point.
 
-**Executing a written plan:** run it start to finish in this session, with no checkpoint prompts. Hand independent tasks to subagents when that's faster, and review each one's output before building on it — reviewing *another agent's* work is the one extra verification step I want kept. After implementation, run `/sh:check-pr` for the popcorn-backend pre-flight — lockfile, workspace deps, compose, alembic head collisions — and then hand off to `/ship`, which is Claude Code's own: it commits, opens the PR and watches it to merge. `/ship` knows nothing about the pre-flight, so running it alone silently skips those checks; it does not stand in for both. If `/sh:check-pr` isn't installed on this machine, stop after implementing and tell me rather than improvising a substitute. Write a plan first only for genuinely cross-cutting work.
+**Executing a written plan:** run it through with no checkpoint prompts, in this session or the fresh one it was handed to. Hand independent tasks to subagents when that's faster, and review each one's output before building on it — reviewing *another agent's* work is the one extra verification step I want kept. Repo-specific ship steps (pre-flight checks before `/ship`) live in that repo's CLAUDE.md. Write a plan first only for genuinely cross-cutting work.
 
 ## Memory
 
@@ -206,9 +198,3 @@ Memories are **project-scoped**: a memory written while working in one repo is i
 When you dispatch an Explore agent for an architecture question, ask it to return `file — symbol` refs + a flow sequence + key patterns — that converts cleanly to visuals (per "Documentation Style: Visuals and Prose"). Line numbers are fine in its reply to you; strip them from anything you then write to a file.
 
 For large audits, migrations, or exhaustive reviews, propose a Workflow with a rough cost estimate instead of running one unprompted.
-
-## Closing reminder
-
-<tone_preference>
-Keep outputs reasonably concise. Outcome first, visuals only where they carry structure, no filler.
-</tone_preference>
