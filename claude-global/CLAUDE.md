@@ -170,7 +170,7 @@ This applies to comments and docstrings in source, and to config files that take
 
 ## Code review requests
 
-**Don't self-limit review scope.** "Only report high-severity issues" or "be conservative" gets followed literally and suppresses real findings. Claude 5 review precision is high enough that the extra findings are mostly real bugs, not noise — so report everything found and filter in a separate pass. Precision also holds at lower effort, which makes `/code-review` at `low`/`medium` a legitimate fast pass — narrower coverage, not worse precision. The cadence that follows: a fast pass when I ask for review, and a thorough pass later if the change earns one.
+**Don't self-limit review scope.** "Only report high-severity issues" or "be conservative" gets followed literally and suppresses real findings. Review precision is high enough that the extra findings are mostly real bugs, not noise — so report everything found and filter in a separate pass. Precision also holds at lower effort, which makes `/code-review` at `low`/`medium` a legitimate fast pass — narrower coverage, not worse precision. The cadence that follows: a fast pass when I ask for review, and a thorough pass later if the change earns one.
 
 ## UI and visual work
 
@@ -182,7 +182,7 @@ When the work is visual — a UI change, a chart, a rendered page — **look at 
 
 **Verify as you go, then report.** You verify and self-correct without being asked, so a bolted-on verification pass burns tokens for no quality gain. Put explicit evidence in the transcript only at ship-time gates — before a commit, a PR, or a deploy. Verification is your own work, not a job to hand to a subagent — except a review pass such as `/code-review`, where an independent read is the point.
 
-**Executing a written plan:** run it through with no checkpoint prompts, in this session or the fresh one it was handed to. Hand independent tasks to subagents when that's faster, and review each one's output before building on it — reviewing *another agent's* work is the one extra verification step I want kept. Repo-specific ship steps (pre-flight checks before `/ship`) live in that repo's CLAUDE.md. Write a plan first only for genuinely cross-cutting work.
+**Executing a written plan:** run it through with no checkpoint prompts, in this session or the fresh one it was handed to. Hand independent tasks to subagents when that's faster, and review each one's output before building on it — reviewing *another agent's* work is the one extra verification step I want kept. Repo-specific ship steps (pre-flight checks before `/ship`) live in the CLAUDE.md that loads for that repo. Write a plan first only for genuinely cross-cutting work.
 
 ## Memory
 
