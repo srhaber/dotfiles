@@ -1,7 +1,8 @@
 #!/bin/bash -e
 
 # This script extracts the plugins section from ~/.claude/settings.json
-# and saves it to claude-global/plugins.json for version control.
+# and saves it to claude-global/plugins.json. That file is gitignored: the list
+# names this machine's private marketplaces, so it is a local snapshot only.
 #
 # Usage: <dotfiles>/scripts/export-claude-plugins
 
@@ -28,12 +29,4 @@ fi
 # Extract plugins section
 jq '.enabledPlugins' "$SETTINGS_FILE" > "$PLUGINS_FILE"
 
-pushd "$DOTFILES_DIR" > /dev/null
-git add claude-global/plugins.json
-git commit -m "chore(claude): update plugins config
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-git push origin master
-popd > /dev/null
-
-echo "✅ Claude plugins config updated and pushed to repository"
+echo "✅ Wrote $PLUGINS_FILE (gitignored, machine-local)"

@@ -172,7 +172,7 @@ Symlinked to `~/.claude/` and applies to **all projects** on your machine:
 - `claude-global/agents/` - Custom agent definitions. Currently empty; `setup.sh` symlinks the directory itself, so a new agent file is live as soon as it's added — no re-run needed
 - `claude-global/statusline-command.sh` - Custom statusline with git, time, session info
 
-**Skills and plugins are not managed by this repo.** Every other slash command comes from Claude Code itself (`/ship`, `/code-review`, `/security-review` are built in) or from an installed plugin (`/sh:*`, from `dev-toolkit`). Plugins live in `~/.claude/plugins/`, are enabled through `~/.claude/settings.json`, and are recorded per-machine in `~/.claude/plugins/installed_plugins.json`. `scripts/export-claude-plugins` snapshots the enabled-plugin list into `claude-global/plugins.json` for reference, then **commits and pushes it to `master` itself** — run it only when that push is wanted.
+**Skills and plugins are not managed by this repo.** Every other slash command comes from Claude Code itself (`/ship`, `/code-review`, `/security-review` are built in) or from an installed plugin (`/sh:*`, from `dev-toolkit`). Plugins live in `~/.claude/plugins/`, are enabled through `~/.claude/settings.json`, and are recorded per-machine in `~/.claude/plugins/installed_plugins.json`. `scripts/export-claude-plugins` snapshots the enabled-plugin list into `claude-global/plugins.json` as a local, gitignored file for reference (it names this machine's private marketplaces, so it is never committed).
 
 **`~/.claude/skills/` is machine-local, like plugins.** It may be a symlink into a separate repo, and this repo never creates it. Other skills arrive with plugins, or are dropped into a project's own `.claude/skills/`.
 
