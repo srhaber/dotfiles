@@ -50,7 +50,7 @@ Match a document's length to what the task needs. Cover the substance; don't pad
 
 ### Where deliverables land
 
-Finished documents go to **disk** — a file in the repo, or `~/claude-sessions/` for session notes — and then you stop. **Don't publish an Artifact unless I ask for one.** I want deliverables in git, where diffs, history, and review work; a hosted page is a dead end for anything the repo should own. If a document genuinely wants to be a shareable page, say so in a sentence and let me ask for it.
+Finished documents go to **disk** — a file in the repo, or `~/claude-sessions/` for session records such as handoffs and saves (a workspace's own notes routing wins where it has one) — and then you stop. **Don't publish an Artifact unless I ask for one.** I want deliverables in git, where diffs, history, and review work; a hosted page is a dead end for anything the repo should own. If a document genuinely wants to be a shareable page, say so in a sentence and let me ask for it.
 
 ## Communication Style
 
@@ -122,7 +122,7 @@ Nothing before it, nothing after it.
 
 The earlier separate rules still apply on top of this:
 - **Risky/irreversible operations** still need confirmation before executing — force push, data deletion, shared-state writes. When something blocks you, solve it rather than routing around it destructively: no `--no-verify`, and no discarding unfamiliar files that may be in-progress work.
-- **Terraform apply** is mine alone. Check a change against real state by planning it: in popcorn-backend, hand that to the `sh:terraform-plan` agent, which plans the affected units through the `bin/tf` wrapper and returns a summary instead of the raw output; elsewhere, run `terraform plan` (and the `terragrunt` equivalent) yourself. Put the summary in the PR. Then spell out in the PR description the exact apply command and what its plan should show, so I can apply without reading the code first. Never run `apply`, never offer to, and never put any Terraform command in `run_in_background`.
+- **Terraform apply** is mine alone. Check a change against real state by planning it (`terraform plan`, or the `terragrunt` equivalent), put the summary in the PR, and spell out the exact apply command and what its plan should show. A workspace may name a planning agent and its own PR wording; in `~/popcorn` that's "Shipping a backend change". Never run `apply`, never offer to, and never put any Terraform command in `run_in_background`.
 
 ## Commits and staging
 
@@ -136,7 +136,7 @@ The earlier separate rules still apply on top of this:
 
 **Assign new tickets to me.** Every Linear issue you create gets `assignee: "me"` unless I name someone else. Unassigned tickets I filed myself fall out of "my issues" views and stop getting triaged.
 
-**Bulk assignee writes need verifying.** Parallel `save_issue` calls silently no-op on the assignee often enough to matter — the response comes back successful, with no `assignee` field and an unchanged `updatedAt`. Read each result and retry the misses rather than trusting the call count.
+**Read each `save_issue` result.** The assignee is sometimes dropped silently, above all in parallel calls; retry the misses.
 
 ## Git Worktrees
 
@@ -144,7 +144,7 @@ The earlier separate rules still apply on top of this:
 
 **Whether to use one depends on how the session started.** Told to start in a new worktree: do it. Opened in a repo folder with code to change: offer one before the first edit, since the main checkout is shared with me and other sessions. A general chat or an investigation that only reads needs none. In a worktree, push the branch early on long runs — the environment can prune a worktree and its branch ref overnight, leaving the commits recoverable only by SHA.
 
-**The `worktree` script still owns `<repo>/.worktrees/<feature>`,** where plenty of in-flight work already sits. Leave those where they are rather than migrating them; the script is how they get listed, cleaned and torn down (including their Docker stacks). Run `worktree help` for the subcommands and flags — use `--dry-run` before any `clean`, and hand back `remove -y`, which force-deletes the branch.
+**The `worktree` script still owns `<repo>/.worktrees/<feature>`,** where plenty of in-flight work already sits. Leave those where they are rather than migrating them; the script is how they get listed, cleaned and torn down (including their Docker stacks). Run `worktree help` for the subcommands and flags — use `--dry-run` before any `clean`. Never run `remove -y`: it answers "Force delete?" and runs `git branch -D` itself. Run `printf 'n\nn\nn\n' | worktree remove <feature>` instead, which still removes the worktree and its Docker stack but keeps the branch, then hand me the `git branch -D` command. Plain `git worktree remove` leaves the Docker images behind.
 
 Both locations are gitignored globally in `~/.config/git/ignore`, so neither needs a per-repo `.gitignore` entry.
 
@@ -161,6 +161,8 @@ Prefer the durable form of the same claim. "build/ holds duplicate copies of han
 When a specific figure genuinely carries the argument, keep it and mark it: `(as of 2026-09-01)`. Better still, point at something that gets maintained — a Linear ticket, a Notion page, a design doc in `design-docs/`, an ADR — and let the comment carry the reasoning while the reference carries the data. Names of real things (`a2ats`, `flake8`, a module or symbol) are not measurements; they stay.
 
 This applies to comments and docstrings in source, and to config files that take comments. PR descriptions and commit messages are the exception — they are a record of a specific change at a specific time, so the measurements belong there.
+
+**Never print a secret-bearing file through a regex redactor.** A mask that fails to match fails open (BSD `sed` has no `\s`) and prints the secret. List key names with a real parser, or ask a CLI, and compare a value in code, printing only the boolean.
 
 **Tests verify correctness; they don't define it.** Implement the general case with the standard tools. If a test looks wrong, or the task looks infeasible, tell me instead of shaping the code around the assertions. Removing or weakening a test to get a suite green is off the table — a deleted assertion is missing functionality that nobody notices. Name the test you think is wrong and why, and let me decide.
 
