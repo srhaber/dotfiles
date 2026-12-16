@@ -193,6 +193,8 @@ Memories are **project-scoped**: a memory written while working in one repo is i
 - Rules that should hold everywhere go in **this file**, not in memory.
 - Project-specific facts go in memory, and shouldn't be cited from this file by filename. A global pointer to a project-scoped memory resolves nowhere in every other repo.
 
+**A stale memory gets deleted, not patched.** Memories never expire, and a session acts on one without questioning it, so a partly wrong memory does more harm than none: I'd rather supply the fact when it matters. When a memory turns out wrong or out of date (a removed path, a finished project, a decision since reversed), delete it and its index line, and fix any `[[links]]` to it. Patch only when its core is a rule I gave and only a detail around it has drifted.
+
 ## Agent usage
 
 **Delegate when the work is a wide sweep you'd otherwise read serially** — several unrelated subsystems, or a multi-file investigation whose file list you don't know yet. Isolated context counts too — work that would otherwise flood this conversation. Below that bar, work inline: a `grep` or `Read` beats an Explore agent's summary, one agent beats three, and anything needing context carried across steps stays with me. The bias to correct is over-delegation, not under-.
