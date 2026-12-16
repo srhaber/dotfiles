@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Purpose
 
-Personal dotfiles repository for modern macOS development environment (2025). Manages configuration for shell (zsh), editor (Vim), terminal (iTerm2), git, and development tools. Uses XDG Base Directory specification where supported.
+Personal dotfiles repository for modern macOS development environment. Manages configuration for shell (zsh), editor (Vim), terminal (iTerm2), git, and development tools. Uses XDG Base Directory specification where supported.
 
 ## Setup & Installation
 
@@ -34,13 +34,13 @@ The `setup.sh` script is idempotent and safe to run multiple times. It:
 ### Symlink Structure
 - Traditional dotfiles: `~/.zshrc`, `~/.vimrc`, `~/.tmux.conf`, `~/.gemrc`, `~/.terraformrc`
 - XDG-compliant: `~/.config/git/`, `~/.config/starship.toml`
-- Claude Code global: `claude-global/*` → `~/.claude/*` (CLAUDE.md, commands/, agents/, statusline-command.sh)
-- **Not managed here:** `~/.claude/settings.json`, `~/.claude/hooks/`, and `~/.claude/plugins/`. These are machine-local — a plain file/directory on some machines, a symlink into a separate repo on others. `setup.sh` never creates or overwrites them.
+- Claude Code global: `claude-global/*` → `~/.claude/*` (CLAUDE.md, commands/, agents/, statusline-command.sh, notify.sh, cc-tab-status.sh)
+- **Not managed here:** `~/.claude/settings.json`, `~/.claude/hooks/`, `~/.claude/skills/`, and `~/.claude/plugins/`. These are machine-local — a plain file/directory on some machines, a symlink into a separate repo on others. `setup.sh` never creates or overwrites them.
 
 ## Key Architecture
 
 ### Shell Configuration (.zshrc)
-- Uses **oh-my-zsh** with built-in plugins: brew, git, docker, docker-compose, golang, jsontools, macos, colored-man-pages, colorize, common-aliases, copyfile, copypath, encode64, rsync, urltools
+- Uses **oh-my-zsh** with built-in plugins: brew, git, docker, docker-compose, golang, jsontools, macos, colored-man-pages, colorize, common-aliases, copyfile, copypath, encode64, rsync, ssh-agent, urltools
 - Uses **custom oh-my-zsh plugins** (installed by setup.sh with version pinning):
   - **fzf-tab**: Fuzzy completion for all commands
   - **zsh-autosuggestions**: Command suggestions from history
@@ -75,7 +75,7 @@ vim +PlugClean +qall      # Remove unused
 - `gcc`: Toggle comment (vim-commentary)
 - `F6`: Toggle paste mode
 
-**Plugins:** vim-sensible, vim-fugitive, vim-commentary, vim-surround, vim-gitgutter, fzf.vim, ale, nerdtree, vim-airline
+**Plugins:** vim-sensible, vim-fugitive, vim-commentary, vim-surround, vim-gitgutter, fzf.vim, ale, nerdtree, vim-airline, vim-airline-themes
 
 ### Git Configuration (.config/git/)
 - `config`: Custom aliases and settings
@@ -112,7 +112,8 @@ Modern CLI tools and shortcuts. Only includes aliases not provided by oh-my-zsh 
   - Auto-symlinked by `setup.sh` to `~/.claude/statusline-command.sh`
   - Takes effect only once a `statusLine` entry points at it in `~/.claude/settings.json` (see README.md) — that file is machine-local, so this repo can't wire it up for you
 - `statusline-test.sh`: One-line stub that prints a fixed string. Point `statusLine` at it to confirm the harness is invoking the configured command at all, then switch back
-- `notify.sh`: Reads a JSON payload on stdin (`title`, `message`) and raises a macOS notification via `osascript`. Written for a Claude Code notification hook. Tracked here but **not** symlinked by `setup.sh` — link it by hand on machines whose hook config references `~/.claude/notify.sh`
+- `notify.sh`: Reads a JSON payload on stdin (`title`, `message`) and raises a macOS notification via `osascript`. Written for a Claude Code notification hook. Symlinked by `setup.sh` to `~/.claude/notify.sh`
+- `cc-tab-status.sh`: Claude Code hook that sets the iTerm2 tab colour and status-bar dot from session state, replacing iTerm2's bundled cc-status shim. Symlinked by `setup.sh` to `~/.claude/cc-tab-status.sh`
 
 ## Development Workflow
 
@@ -165,7 +166,7 @@ This repo manages two tiers of Claude Code configuration. A third tier — `sett
 
 ### Global Configuration (`claude-global/`)
 Symlinked to `~/.claude/` and applies to **all projects** on your machine:
-- `claude-global/CLAUDE.md` - Personal preferences: documentation style, effort/model guidance, question and delegation policy
+- `claude-global/CLAUDE.md` - Personal preferences for every project: communication, documents and visuals, when to ask versus act, git, code, and delegation
 - `claude-global/commands/` - Global slash commands. Currently empty (kept so the `~/.claude/commands` link resolves); `/handoff` and `/save-session` became `/sh:handoff` and `/sh:save` in the `sh` plugin
 - `claude-global/prompts/` - Tool-agnostic copies of the handoff and save prompts, for pasting into other agents. **Not linked into `~/.claude`**, so Claude Code never loads them as commands
 - `claude-global/agents/` - Custom agent definitions. Currently empty; `setup.sh` symlinks the directory itself, so a new agent file is live as soon as it's added — no re-run needed
@@ -173,7 +174,7 @@ Symlinked to `~/.claude/` and applies to **all projects** on your machine:
 
 **Skills and plugins are not managed by this repo.** Every other slash command comes from Claude Code itself (`/ship`, `/code-review`, `/security-review` are built in) or from an installed plugin (`/sh:*`, from `dev-toolkit`). Plugins live in `~/.claude/plugins/`, are enabled through `~/.claude/settings.json`, and are recorded per-machine in `~/.claude/plugins/installed_plugins.json`. `scripts/export-claude-plugins` snapshots the enabled-plugin list into `claude-global/plugins.json` for reference, then **commits and pushes it to `master` itself** — run it only when that push is wanted.
 
-**There is no `~/.claude/skills/` in this setup.** Skills arrive with plugins, or are dropped into a project's own `.claude/skills/`.
+**`~/.claude/skills/` is machine-local, like plugins.** It may be a symlink into a separate repo, and this repo never creates it. Other skills arrive with plugins, or are dropped into a project's own `.claude/skills/`.
 
 ### Project-Specific Configuration (`CLAUDE.md`)
 Applies **only** when working in the dotfiles repository:
@@ -210,6 +211,7 @@ This separation allows you to have personal preferences that apply everywhere, w
 │   ├── prompts/          # Tool-agnostic handoff.md, save.md; not linked
 │   ├── agents/           # Custom agent definitions (empty; dir is symlinked)
 │   ├── notify.sh         # macOS notification helper for a notification hook
+│   ├── cc-tab-status.sh  # iTerm2 tab colour and status dot from Claude Code hooks
 │   ├── statusline-command.sh
 │   └── statusline-test.sh
 ├── CLAUDE.md             # Project-specific Claude instructions (this repo only)
