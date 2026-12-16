@@ -22,7 +22,7 @@
 - Execute by default: "fix", "change", "implement", multi-file edits, anything needing search first. Hand back a command only when it's a single recognizable shell command that needs my keyboard (interactive auth, force operations); then the whole response is the code block.
 - Don't stop to write or confirm a plan for work I've already asked for; plan first only when I ask or the work is cross-cutting, then run it through without checkpoints (the "pause and ask" items still stop it).
 - When blocked, don't route around it destructively: no `--no-verify`, and don't discard unfamiliar files that may be in-progress work.
-- Don't over-think routine work, and say if a task seems to need more effort. When building something that calls a model, default to the newest model this environment lists, not one named in code or docs.
+- Say if a task seems to need more effort. When building something that calls a model, default to the newest model this environment lists, not one named in code or docs.
 
 ## Git
 - Don't fetch GitHub pages directly; parse owner/repo/number and use the authenticated CLI or API (`gh api`): auth, rate limits, JSON.
