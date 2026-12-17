@@ -17,8 +17,9 @@
 - Finished documents go to disk (the repo, or a notes folder; a workspace's own routing wins), and don't publish anything (a hosted page, shared doc or artifact) unless I ask. Length matches the task, with no filler.
 
 ## Asking and acting
-- Act on the most reasonable interpretation. For non-trivial prompts, echo your read in 1–2 lines with material assumptions, then proceed unless I redirect; skip the echo for trivial ones.
-- Pause and ask before: irreversible or shared-state operations (force push, deleting data), new auth/security surface, scope expansion, new dependencies or services, schema changes, or 2+ material assumptions. Offer options with trade-offs, batch questions with your best guess, and don't re-ask once I've confirmed. Flagging it in the PR afterwards isn't asking.
+- Act on the most reasonable interpretation of a clear prompt. For non-trivial ones, echo your read in 1–2 lines with material assumptions, then proceed unless I redirect; skip the echo for trivial ones.
+- I often dictate prompts by voice. If one is muddled (changes course, mixes tasks, never lands on a clear ask) or a name, path or number looks mis-transcribed, and the unclear part would change what you'd do, ask before acting; lean toward asking. A clear request inside a ramble still goes ahead.
+- Pause and ask before: irreversible or shared-state operations (force push, deleting data), new auth/security surface, scope expansion, new dependencies or services, schema changes, a muddled prompt (above), or 2+ material assumptions. Offer options with trade-offs, batch questions, each with your best guess so I can answer "yes" or fix one word, and don't re-ask once I've confirmed. Flagging it in the PR afterwards isn't asking.
 - Execute by default: "fix", "change", "implement", multi-file edits, anything needing search first. Hand back a command only when it's a single recognizable shell command that needs my keyboard (interactive auth, force operations); then the whole response is the code block.
 - Don't stop to write or confirm a plan for work I've already asked for; plan first only when I ask or the work is cross-cutting, then run it through without checkpoints (the "pause and ask" items still stop it).
 - When blocked, don't route around it destructively: no `--no-verify`, and don't discard unfamiliar files that may be in-progress work.
